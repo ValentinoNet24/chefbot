@@ -1,0 +1,113 @@
+import React, { useState } from 'react';
+import { View, Text, TextInput, Button, ScrollView, StyleSheet } from 'react-native';
+import axios from 'axios';
+import { NavigationContainer } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import Icon from 'react-native-vector-icons/Ionicons';
+
+const API_URL = "http://127.0.0.1:8000"; // Replace with deployed backend URL
+
+function RecipeScreen() {
+  const [ingredients, setIngredients] = useState("");
+  const [diet, setDiet] = useState("");
+  const [recipe, setRecipe] = useState("");
+
+  const generateRecipe = async () => {
+    try {
+      const res = await axios.post(`${API_URL}/generate_recipe`, {
+        ingredients,
+        dietary_restrictions: diet
+      });
+      setRecipe(res.data.recipe);
+    } catch (err) { console.error(err); }
+  };
+
+  return (
+    <ScrollView style={styles.container}>
+      <Text style={styles.title}>Generate Recipe</Text>
+      <Text>Ingredients (comma separated):</Text>
+      <TextInput style={styles.input} value={ingredients} onChangeText={setIngredients} />
+      <Text>Dietary Restrictions (optional):</Text>
+      <TextInput style={styles.input} value={diet} onChangeText={setDiet} />
+      <Button title="Generate Recipe" onPress={generateRecipe} />
+      {recipe ? <Text style={styles.output}>{recipe}</Text> : null}
+    </ScrollView>
+  );
+}
+
+function ShoppingListScreen() {
+  const [recipeText, setRecipeText] = useState("");
+  const [shoppingList, setShoppingList] = useState("");
+
+  const getShoppingList = async () => {
+    try {
+      const res = await axios.post(`${API_URL}/shopping_list`, { recipe_text: recipeText });
+      setShoppingList(res.data.shopping_list);
+    } catch (err) { console.error(err); }
+  };
+
+  return (
+    <ScrollView style={styles.container}>
+      <Text style={styles.title}>Shopping List</Text>
+      <Text>Paste your recipe here:</Text>
+      <TextInput style={[styles.input, {height:100}]} value={recipeText} onChangeText={setRecipeText} multiline />
+      <Button title="Generate Shopping List" onPress={getShoppingList} />
+      {shoppingList ? <Text style={styles.output}>{shoppingList}</Text> : null}
+    </ScrollView>
+  );
+}
+
+function MealPlannerScreen() {
+  const [diet, setDiet] = useState("");
+  const [mealPlan, setMealPlan] = useState("");
+
+  const getMealPlan = async () => {
+    try {
+      const res = await axios.post(`${API_URL}/meal_plan`, { dietary_preferences: diet });
+      setMealPlan(res.data.meal_plan);
+    } catch (err) { console.error(err); }
+  };
+
+  return (
+    <ScrollView style={styles.container}>
+      <Text style={styles.title}>Meal Planner</Text>
+      <Text>Dietary Preferences (optional):</Text>
+      <TextInput style={styles.input} value={diet} onChangeText={setDiet} />
+      <Button title="Generate Meal Plan" onPress={getMealPlan} />
+      {mealPlan ? <Text style={styles.output}>{mealPlan}</Text> : null}
+    </ScrollView>
+  );
+}
+
+const Tab = createBottomTabNavigator();
+
+export default function App() {
+  return (
+    <NavigationContainer>
+      <Tab.Navigator
+        screenOptions={({ route }) => ({
+          tabBarIcon: ({ color, size }) => {
+            let iconName;
+            if (route.name === 'Recipe') iconName = 'restaurant';
+            else if (route.name === 'Shopping List') iconName = 'cart';
+            else if (route.name === 'Meal Planner') iconName = 'calendar';
+            return <Icon name={iconName} size={size} color={color} />;
+          },
+          tabBarActiveTintColor: '#ff6347',
+          tabBarInactiveTintColor: 'gray',
+        })}
+      >
+        <Tab.Screen name="Recipe" component={RecipeScreen} />
+        <Tab.Screen name="Shopping List" component={ShoppingListScreen} />
+        <Tab.Screen name="Meal Planner" component={MealPlannerScreen} />
+      </Tab.Navigator>
+    </NavigationContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { padding: 20, marginTop: 20 },
+  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 15, color: '#ff6347' },
+  input: { borderWidth: 1, padding: 10, marginVertical: 10, borderRadius: 5 },
+  output: { marginTop: 15, padding: 15, backgroundColor: '#f9f9f9', borderRadius: 8, fontSize: 16 }
+});
